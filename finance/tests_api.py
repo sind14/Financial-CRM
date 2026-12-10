@@ -6,7 +6,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
-from django.test import Client as WebClient
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
@@ -609,10 +608,6 @@ class MonthlyExpenseDescriptionTests(AuthenticatedAPITestCase):
             format="json",
         )
 
-        web = WebClient()
-        web.force_login(self.user)
-        web.post("/monthly-expenses/add/", {"name": "Через сайт", "amount": "20.00"})
-
         MonthlyExpense.objects.create(
             name="Через команду", amount=Decimal("30.00"), owner=self.user
         )
@@ -627,7 +622,6 @@ class MonthlyExpenseDescriptionTests(AuthenticatedAPITestCase):
             descriptions,
             {
                 "Через API": MONTHLY_EXPENSE_DESCRIPTION,
-                "Через сайт": MONTHLY_EXPENSE_DESCRIPTION,
                 "Через команду": MONTHLY_EXPENSE_DESCRIPTION,
             },
         )

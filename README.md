@@ -4,11 +4,11 @@ Finance Management System for Small Businesses
 
 ## REST API (v1)
 
-The HTML interface keeps working; the REST API runs alongside it under `/api/v1/`.
+The backend is API-only: the REST API lives under `/api/v1/`, the Django admin under `/admin/`.
 Every endpoint requires authentication and only returns the current user's records
 (other users' records respond with 404).
 
-Interactive docs (log in to the site first): `/api/v1/docs/`, schema: `/api/v1/schema/`.
+Interactive docs (log in to `/admin/` first): `/api/v1/docs/`, schema: `/api/v1/schema/`.
 
 ### Authentication (SimpleJWT)
 
