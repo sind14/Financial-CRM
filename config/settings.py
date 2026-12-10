@@ -176,6 +176,12 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.getenv("API_AUTH_THROTTLE_RATE", "10/minute"),
     },
+    # How many proxies sit in front of the app (Railway edge, the frontend's
+    # Caddy). Throttling then keys on the real client IP from X-Forwarded-For
+    # instead of the whole header, which a client could otherwise fake.
+    "NUM_PROXIES": (
+        int(os.environ["API_NUM_PROXIES"]) if os.getenv("API_NUM_PROXIES") else None
+    ),
 }
 
 SIMPLE_JWT = {

@@ -22,7 +22,13 @@ Refresh tokens rotate on every refresh and the old one is blacklisted. Auth endp
 throttled (`API_AUTH_THROTTLE_RATE`, default `10/minute`).
 
 Optional env vars: `JWT_ACCESS_TOKEN_MINUTES` (15), `JWT_REFRESH_TOKEN_DAYS` (7),
-`JWT_REFRESH_COOKIE_SAMESITE` (`Lax`).
+`JWT_REFRESH_COOKIE_SAMESITE` (`Lax`), `API_NUM_PROXIES` (unset: number of proxies in
+front of the app, so throttling uses the real client IP from `X-Forwarded-For`).
+
+The web frontend ([Financial-CRM-frontend](https://github.com/sind14/Financial-CRM-frontend))
+is served by its own Caddy service, which proxies `/api/*` here. The browser therefore
+talks to one origin: no CORS setup is needed and the refresh cookie stays first-party.
+Add the host the proxy uses (e.g. `financial-crm.railway.internal`) to `DJANGO_ALLOWED_HOSTS`.
 
 ### Resources
 
