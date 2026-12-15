@@ -28,3 +28,11 @@ msgstr ""
 #: .\finance\api\serializers.py:142
 msgid "Expenses cannot be assigned to a client."
 msgstr ""
+
+#: finance/api/serializers.py
+msgid "Expenses cannot be assigned to a master."
+msgstr ""
+
+#: finance/api/views.py
+msgid "This master has visits. Archive them instead."
+msgstr ""

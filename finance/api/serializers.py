@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from finance import services
-from finance.models import Client, MonthlyExpense, Payment, PaymentService
+from finance.models import Client, Master, MonthlyExpense, Payment, PaymentService
 
 POSITIVE_AMOUNT = {
     "min_value": Decimal("0.01"),
@@ -66,6 +66,13 @@ class MonthlyExpenseSerializer(serializers.ModelSerializer):
         return services.update_monthly_expense(instance)
 
 
+class MasterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Master
+        fields = ("id", "name", "phone", "is_active", "created_at")
+        read_only_fields = ("created_at",)
+
+
 class ClientSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
@@ -109,7 +116,13 @@ class PaymentSerializer(serializers.ModelSerializer):
         allow_null=True,
         required=False,
     )
+    master = OwnedPrimaryKeyRelatedField(
+        services.get_user_masters,
+        allow_null=True,
+        required=False,
+    )
     client_name = serializers.SerializerMethodField()
+    master_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Payment
@@ -123,6 +136,8 @@ class PaymentSerializer(serializers.ModelSerializer):
             "description",
             "client",
             "client_name",
+            "master",
+            "master_name",
             "monthly_expense",
             "created_at",
         )
@@ -131,8 +146,12 @@ class PaymentSerializer(serializers.ModelSerializer):
     def get_client_name(self, payment) -> str | None:
         return str(payment.client) if payment.client else None
 
+    def get_master_name(self, payment) -> str | None:
+        return payment.master.name if payment.master else None
+
     def validate(self, attrs):
         client = attrs.get("client", getattr(self.instance, "client", None))
+        master = attrs.get("master", getattr(self.instance, "master", None))
         payment_type = attrs.get(
             "payment_type", getattr(self.instance, "payment_type", None)
         )
@@ -140,6 +159,11 @@ class PaymentSerializer(serializers.ModelSerializer):
         if client is not None and payment_type == Payment.PaymentType.EXPENSE:
             raise serializers.ValidationError(
                 {"payment_type": _("Expenses cannot be assigned to a client.")}
+            )
+
+        if master is not None and payment_type == Payment.PaymentType.EXPENSE:
+            raise serializers.ValidationError(
+                {"payment_type": _("Expenses cannot be assigned to a master.")}
             )
 
         return attrs

@@ -16,3 +16,11 @@ msgstr "Kwota musi być większa od zera."
 #: .\finance\api\serializers.py:142
 msgid "Expenses cannot be assigned to a client."
 msgstr "Wydatków nie można przypisać do klienta."
+
+#: finance/api/serializers.py
+msgid "Expenses cannot be assigned to a master."
+msgstr "Wydatków nie można przypisać do pracownika."
+
+#: finance/api/views.py
+msgid "This master has visits. Archive them instead."
+msgstr "Ten pracownik ma wizyty. Zamiast usuwać, przenieś go do archiwum."

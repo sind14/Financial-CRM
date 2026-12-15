@@ -11,7 +11,7 @@ from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from finance.models import Client, MonthlyExpense, Payment, PaymentService
+from finance.models import Client, Master, MonthlyExpense, Payment, PaymentService
 from finance.services import MONTHLY_EXPENSE_DESCRIPTION
 
 User = get_user_model()
@@ -175,6 +175,7 @@ class AnonymousAccessTests(APITestCase):
             "payment-services/",
             "monthly-expenses/",
             "clients/",
+            "masters/",
             "clients/search/?q=a",
             "statistics/",
             "auth/me/",
@@ -549,6 +550,88 @@ class ClientAPITests(AuthenticatedAPITestCase):
                     self.client.get(api_url(path)).status_code,
                     status.HTTP_404_NOT_FOUND,
                 )
+
+
+class MasterAPITests(AuthenticatedAPITestCase):
+    def setUp(self):
+        super().setUp()
+        self.master = Master.objects.create(name="Ola", owner=self.user)
+        self.foreign = Master.objects.create(name="Foreign", owner=self.other_user)
+
+    def test_create_update_delete(self):
+        response = self.client.post(
+            api_url("masters/"),
+            {"name": "Natalia", "owner": self.other_user.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(response.data["is_active"])
+        master = Master.objects.get(pk=response.data["id"])
+        self.assertEqual(master.owner, self.user)
+
+        url = api_url(f"masters/{master.pk}/")
+        response = self.client.patch(url, {"is_active": False}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response = self.client.get(api_url("masters/"))
+        self.assertEqual(
+            [item["name"] for item in response.data["results"]], ["Ola", "Natalia"]
+        )
+        self.assertEqual(
+            self.client.delete(url).status_code, status.HTTP_204_NO_CONTENT
+        )
+
+    def test_other_users_masters_are_invisible(self):
+        url = api_url(f"masters/{self.foreign.pk}/")
+        for method in ("get", "patch", "delete"):
+            response = getattr(self.client, method)(url)
+            self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_visit_is_linked_to_master(self):
+        payload = {
+            "amount": "150.00",
+            "payment_type": "income",
+            "date": "2026-12-15",
+            "master": self.master.pk,
+        }
+        response = self.client.post(api_url("payments/"), payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["master"], self.master.pk)
+        self.assertEqual(response.data["master_name"], "Ola")
+
+        response = self.client.post(
+            api_url("payments/"),
+            {**payload, "master": self.foreign.pk},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("master", response.data)
+
+    def test_expense_cannot_have_master(self):
+        payment = self.create_payment(master=self.master)
+        url = api_url(f"payments/{payment.pk}/")
+        response = self.client.patch(url, {"payment_type": "expense"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        response = self.client.patch(
+            url, {"payment_type": "expense", "master": None}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_filter_payments_by_master(self):
+        payment = self.create_payment(master=self.master)
+        self.create_payment()
+        response = self.client.get(api_url("payments/"), {"master": self.master.pk})
+        self.assertEqual(
+            [item["id"] for item in response.data["results"]], [payment.pk]
+        )
+        response = self.client.get(api_url("payments/"), {"master": "abc"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_master_with_visits_cannot_be_deleted(self):
+        payment = self.create_payment(master=self.master)
+        response = self.client.delete(api_url(f"masters/{self.master.pk}/"))
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        payment.refresh_from_db()
+        self.assertEqual(payment.master, self.master)
 
 
 class StatisticsAPITests(AuthenticatedAPITestCase):

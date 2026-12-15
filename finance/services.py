@@ -11,7 +11,7 @@ from django.db.models import Count, Max, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from finance.models import Client, MonthlyExpense, Payment, PaymentService
+from finance.models import Client, Master, MonthlyExpense, Payment, PaymentService
 
 CLIENT_SEARCH_LIMIT = 10
 # Used for every new payment generated from a monthly expense (web, API and
@@ -25,7 +25,7 @@ MONTHLY_EXPENSE_DESCRIPTION = "Автоматично створена щомі�
 def get_user_payments(user):
     return (
         Payment.objects.filter(owner=user)
-        .select_related("client", "service_option")
+        .select_related("client", "service_option", "master")
         .order_by("-date", "-created_at")
     )
 
@@ -36,6 +36,11 @@ def get_user_payment_services(user):
 
 def get_user_monthly_expenses(user):
     return MonthlyExpense.objects.filter(owner=user).order_by("-amount")
+
+
+def get_user_masters(user):
+    """Active masters first, then archived ones."""
+    return Master.objects.filter(owner=user).order_by("-is_active", "name", "pk")
 
 
 def get_user_clients(user):

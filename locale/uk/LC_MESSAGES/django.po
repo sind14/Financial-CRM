@@ -26,3 +26,11 @@ msgstr "Сума повинна бути більшою за нуль."
 #: .\finance\api\serializers.py:142
 msgid "Expenses cannot be assigned to a client."
 msgstr "Витрати не можна призначити клієнту."
+
+#: finance/api/serializers.py
+msgid "Expenses cannot be assigned to a master."
+msgstr "Витрати не можна призначити майстру."
+
+#: finance/api/views.py
+msgid "This master has visits. Archive them instead."
+msgstr "У цього майстра є візити. Замість видалення перемістіть його в архів."

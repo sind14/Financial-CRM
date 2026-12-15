@@ -5,6 +5,7 @@ from rest_framework.routers import DefaultRouter
 from finance.api import auth
 from finance.api.views import (
     ClientViewSet,
+    MasterViewSet,
     MonthlyExpenseViewSet,
     PaymentServiceViewSet,
     PaymentViewSet,
@@ -18,6 +19,7 @@ router.register("payments", PaymentViewSet, basename="payment")
 router.register("payment-services", PaymentServiceViewSet, basename="payment-service")
 router.register("monthly-expenses", MonthlyExpenseViewSet, basename="monthly-expense")
 router.register("clients", ClientViewSet, basename="client")
+router.register("masters", MasterViewSet, basename="master")
 
 auth_urlpatterns = [
     path("login/", auth.WebLoginView.as_view(), name="login"),

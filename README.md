@@ -34,9 +34,10 @@ Add the host the proxy uses (e.g. `financial-crm.railway.internal`) to `DJANGO_A
 
 | Endpoint | Notes |
 |---|---|
-| `payments/` | CRUD; filters `payment_type`, `date_from`, `date_to`, `client` |
+| `payments/` | CRUD; filters `payment_type`, `date_from`, `date_to`, `client`, `master`; income can be linked to a master |
 | `payment-services/` | CRUD |
 | `monthly-expenses/` | CRUD; creating one adds this month's expense payment, editing updates it |
+| `masters/` | CRUD; a master with visits cannot be deleted, archive with `is_active: false` |
 | `clients/` | CRUD with `visits_count`, `last_visit`, `total_spent` |
 | `clients/search/?q=` | up to 10 matches by name, surname or phone |
 | `clients/{id}/payments/` | the client's income payments |
