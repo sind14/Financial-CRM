@@ -36,6 +36,17 @@ auth_urlpatterns = [
         auth.MobileTokenBlacklistView.as_view(),
         name="token-blacklist",
     ),
+    path("register/", auth.RegisterView.as_view(), name="register"),
+    path(
+        "register/resend/",
+        auth.ResendConfirmationView.as_view(),
+        name="register-resend",
+    ),
+    path(
+        "register/confirm/",
+        auth.ConfirmEmailView.as_view(),
+        name="register-confirm",
+    ),
     path("me/", auth.MeView.as_view(), name="me"),
 ]
 

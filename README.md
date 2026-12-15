@@ -21,6 +21,26 @@ Send the access token as `Authorization: Bearer <access>`. `GET auth/me/` return
 Refresh tokens rotate on every refresh and the old one is blacklisted. Auth endpoints are
 throttled (`API_AUTH_THROTTLE_RATE`, default `10/minute`).
 
+### Registration
+
+`POST auth/register/` (`email`, `password`) creates an inactive user and emails a link to
+`<FRONTEND_URL>/confirm-email?uid=…&token=…`. The web client sends both values to
+`POST auth/register/confirm/`; after that the user signs in with the email as `username`.
+`POST auth/register/resend/` (`email`) sends a new link, at most once a minute. Links work for
+3 days. Signing in before that returns 403 with `code: email_not_confirmed`.
+
+Registration answers 503 until email is configured (with `DJANGO_DEBUG=True` it is open and
+emails are printed to the console):
+
+| Variable | Value |
+|---|---|
+| `FRONTEND_URL` | public address of the web client, e.g. `https://crm.example.com` |
+| `DEFAULT_FROM_EMAIL` | sender verified with the mail provider, e.g. `CRM <noreply@example.com>` |
+| `BREVO_API_KEY` | Brevo API key (HTTPS; Railway blocks SMTP below the Pro plan) |
+| `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP with STARTTLS, used when there is no `BREVO_API_KEY` |
+
+`API_REGISTER_THROTTLE_RATE` (default `10/hour`) limits sign-ups and resends per client IP.
+
 Optional env vars: `JWT_ACCESS_TOKEN_MINUTES` (15), `JWT_REFRESH_TOKEN_DAYS` (7),
 `JWT_REFRESH_COOKIE_SAMESITE` (`Lax`), `API_NUM_PROXIES` (unset: number of proxies in
 front of the app, so throttling uses the real client IP from `X-Forwarded-For`).

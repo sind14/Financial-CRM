@@ -120,3 +120,17 @@ class Client(models.Model):
 
     def __str__(self):
         return f"{self.name} {self.surname}"
+
+
+class EmailConfirmation(models.Model):
+    """Exists while a self-registered user has not confirmed their email."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_confirmation",
+    )
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return str(self.user)

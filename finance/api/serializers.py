@@ -1,6 +1,8 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
@@ -32,6 +34,33 @@ class UserSerializer(serializers.ModelSerializer):
         model = get_user_model()
         fields = ("id", "username", "first_name", "last_name", "email")
         read_only_fields = fields
+
+
+class RegisterSerializer(serializers.Serializer):
+    # The email doubles as the username, which is limited to 150 characters.
+    email = serializers.EmailField(max_length=150)
+    password = serializers.CharField(
+        max_length=128, write_only=True, trim_whitespace=False
+    )
+
+    def validate(self, attrs):
+        email = attrs["email"]
+        try:
+            validate_password(
+                attrs["password"], get_user_model()(username=email, email=email)
+            )
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"password": error.messages}) from error
+        return attrs
+
+
+class ResendConfirmationSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=150)
+
+
+class ConfirmEmailSerializer(serializers.Serializer):
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
 
 
 class PaymentServiceSerializer(serializers.ModelSerializer):

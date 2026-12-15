@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from finance.models import Client, Master, MonthlyExpense, Payment, PaymentService
+from finance.models import (
+    Client,
+    EmailConfirmation,
+    Master,
+    MonthlyExpense,
+    Payment,
+    PaymentService,
+)
 
 
 @admin.register(Payment)
@@ -40,3 +47,11 @@ class PaymentServiceAdmin(admin.ModelAdmin):
     list_display = ("name", "default_amount", "owner")
     list_filter = ("owner",)
     search_fields = ("name", "owner__username")
+
+
+@admin.register(EmailConfirmation)
+class EmailConfirmationAdmin(admin.ModelAdmin):
+    """Users who signed up but have not confirmed their email yet."""
+
+    list_display = ("user", "sent_at")
+    search_fields = ("user__email",)

@@ -171,6 +171,7 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.getenv("API_AUTH_THROTTLE_RATE", "10/minute"),
+        "register": os.getenv("API_REGISTER_THROTTLE_RATE", "10/hour"),
     },
     # How many proxies sit in front of the app (Railway edge, the frontend's
     # Caddy). Throttling then keys on the real client IP from X-Forwarded-For
@@ -197,6 +198,36 @@ JWT_REFRESH_COOKIE_NAME = "refresh_token"
 JWT_REFRESH_COOKIE_PATH = "/api/v1/auth/"
 JWT_REFRESH_COOKIE_SECURE = not DEBUG
 JWT_REFRESH_COOKIE_SAMESITE = os.getenv("JWT_REFRESH_COOKIE_SAMESITE", "Lax")
+
+# Email and registration
+
+# Public address of the web client; links in emails point to it.
+FRONTEND_URL = os.getenv(
+    "FRONTEND_URL", "http://localhost:5173" if DEBUG else ""
+).rstrip("/")
+
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL", "noreply@localhost" if DEBUG else ""
+)
+
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "finance.mail.BrevoEmailBackend"
+elif EMAIL_HOST:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Closed until the server can really deliver a confirmation email.
+REGISTRATION_ENABLED = bool(
+    FRONTEND_URL and DEFAULT_FROM_EMAIL and (BREVO_API_KEY or EMAIL_HOST or DEBUG)
+)
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Financial CRM API",
