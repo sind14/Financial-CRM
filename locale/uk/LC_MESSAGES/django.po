@@ -26,3 +26,44 @@ msgstr "Сума повинна бути більшою за нуль."
 #: .\finance\api\serializers.py:142
 msgid "Expenses cannot be assigned to a client."
 msgstr "Витрати не можна призначити клієнту."
+
+#: finance/api/serializers.py
+msgid "Expenses cannot be assigned to a master."
+msgstr "Витрати не можна призначити майстру."
+
+#: finance/api/views.py
+msgid "This master has visits. Archive them instead."
+msgstr "У цього майстра є візити. Замість видалення перемістіть його в архів."
+
+#: finance/api/auth.py
+msgid "Confirm your email first."
+msgstr "Спершу підтвердіть пошту."
+
+#: finance/api/auth.py
+msgid "Registration is closed."
+msgstr "Реєстрація закрита."
+
+#: finance/api/auth.py
+msgid "An account with this email already exists."
+msgstr "Акаунт із цією поштою вже існує."
+
+#: finance/api/auth.py
+msgid "We have just sent an email. Try again in a minute."
+msgstr "Ми щойно надіслали лист. Спробуйте ще раз за хвилину."
+
+#: finance/api/auth.py
+msgid "The email could not be sent. Try again later."
+msgstr "Не вдалося надіслати лист. Спробуйте пізніше."
+
+#: finance/api/auth.py
+msgid "The link is invalid or has expired."
+msgstr "Посилання недійсне або застаріло."
+
+#: finance/registration.py
+msgid "Confirm your email"
+msgstr "Підтвердіть пошту"
+
+#: finance/registration.py
+#, python-format
+msgid "Hello!\n\nTo finish signing up, open this link and confirm your email:\n%(link)s\n\nThe link works for %(days)s days. If you did not sign up, ignore this email."
+msgstr "Вітаємо!\n\nЩоб завершити реєстрацію, відкрийте посилання і підтвердіть пошту:\n%(link)s\n\nПосилання діє %(days)s дні. Якщо ви не реєструвалися, не звертайте уваги на цей лист."

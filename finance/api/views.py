@@ -1,4 +1,6 @@
+from django.db.models import ProtectedError
 from django.utils.dateparse import parse_date
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -10,12 +12,13 @@ from finance import services
 from finance.api.serializers import (
     ClientSerializer,
     ClientWithStatsSerializer,
+    MasterSerializer,
     MonthlyExpenseSerializer,
     PaymentSerializer,
     PaymentServiceSerializer,
     StatisticsSerializer,
 )
-from finance.models import Client, MonthlyExpense, Payment, PaymentService
+from finance.models import Client, Master, MonthlyExpense, Payment, PaymentService
 
 
 class OwnedModelViewSet(viewsets.ModelViewSet):
@@ -35,6 +38,7 @@ class OwnedModelViewSet(viewsets.ModelViewSet):
         OpenApiParameter("date_from", type=str, description="YYYY-MM-DD, inclusive"),
         OpenApiParameter("date_to", type=str, description="YYYY-MM-DD, inclusive"),
         OpenApiParameter("client", type=int),
+        OpenApiParameter("master", type=int),
     ]
 )
 class PaymentViewSet(OwnedModelViewSet):
@@ -64,11 +68,12 @@ class PaymentViewSet(OwnedModelViewSet):
                     raise ValidationError({param: "Use the YYYY-MM-DD format."})
                 payments = payments.filter(**{lookup: parsed})
 
-        client = params.get("client")
-        if client:
-            if not client.isdigit():
-                raise ValidationError({"client": "Must be an integer id."})
-            payments = payments.filter(client_id=int(client))
+        for param in ("client", "master"):
+            value = params.get(param)
+            if value:
+                if not value.isdigit():
+                    raise ValidationError({param: "Must be an integer id."})
+                payments = payments.filter(**{f"{param}_id": int(value)})
 
         return payments
 
@@ -97,6 +102,23 @@ class MonthlyExpenseViewSet(OwnedModelViewSet):
     def perform_create(self, serializer):
         # The serializer sets the owner and creates this month's payment.
         serializer.save()
+
+
+class MasterViewSet(OwnedModelViewSet):
+    # Model hint for schema generation; real data comes from get_queryset().
+    queryset = Master.objects.none()
+    serializer_class = MasterSerializer
+
+    def get_queryset(self):
+        return services.get_user_masters(self.request.user)
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError as error:
+            raise ValidationError(
+                {"detail": _("This master has visits. Archive them instead.")}
+            ) from error
 
 
 class ClientViewSet(OwnedModelViewSet):
@@ -139,7 +161,7 @@ class ClientViewSet(OwnedModelViewSet):
         client = self.get_object()
         payments = services.get_client_income_payments(
             request.user, client
-        ).select_related("client", "service_option")
+        ).select_related("client", "service_option", "master")
         page = self.paginate_queryset(payments)
         serializer = PaymentSerializer(page, many=True, context={"request": request})
         return self.get_paginated_response(serializer.data)

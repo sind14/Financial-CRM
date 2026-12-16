@@ -5,6 +5,7 @@ from rest_framework.routers import DefaultRouter
 from finance.api import auth
 from finance.api.views import (
     ClientViewSet,
+    MasterViewSet,
     MonthlyExpenseViewSet,
     PaymentServiceViewSet,
     PaymentViewSet,
@@ -18,6 +19,7 @@ router.register("payments", PaymentViewSet, basename="payment")
 router.register("payment-services", PaymentServiceViewSet, basename="payment-service")
 router.register("monthly-expenses", MonthlyExpenseViewSet, basename="monthly-expense")
 router.register("clients", ClientViewSet, basename="client")
+router.register("masters", MasterViewSet, basename="master")
 
 auth_urlpatterns = [
     path("login/", auth.WebLoginView.as_view(), name="login"),
@@ -33,6 +35,17 @@ auth_urlpatterns = [
         "token/blacklist/",
         auth.MobileTokenBlacklistView.as_view(),
         name="token-blacklist",
+    ),
+    path("register/", auth.RegisterView.as_view(), name="register"),
+    path(
+        "register/resend/",
+        auth.ResendConfirmationView.as_view(),
+        name="register-resend",
+    ),
+    path(
+        "register/confirm/",
+        auth.ConfirmEmailView.as_view(),
+        name="register-confirm",
     ),
     path("me/", auth.MeView.as_view(), name="me"),
 ]

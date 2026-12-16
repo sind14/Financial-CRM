@@ -16,3 +16,44 @@ msgstr "Kwota musi być większa od zera."
 #: .\finance\api\serializers.py:142
 msgid "Expenses cannot be assigned to a client."
 msgstr "Wydatków nie można przypisać do klienta."
+
+#: finance/api/serializers.py
+msgid "Expenses cannot be assigned to a master."
+msgstr "Wydatków nie można przypisać do pracownika."
+
+#: finance/api/views.py
+msgid "This master has visits. Archive them instead."
+msgstr "Ten pracownik ma wizyty. Zamiast usuwać, przenieś go do archiwum."
+
+#: finance/api/auth.py
+msgid "Confirm your email first."
+msgstr "Najpierw potwierdź adres e-mail."
+
+#: finance/api/auth.py
+msgid "Registration is closed."
+msgstr "Rejestracja jest zamknięta."
+
+#: finance/api/auth.py
+msgid "An account with this email already exists."
+msgstr "Konto z tym adresem e-mail już istnieje."
+
+#: finance/api/auth.py
+msgid "We have just sent an email. Try again in a minute."
+msgstr "Właśnie wysłaliśmy wiadomość. Spróbuj ponownie za minutę."
+
+#: finance/api/auth.py
+msgid "The email could not be sent. Try again later."
+msgstr "Nie udało się wysłać wiadomości. Spróbuj później."
+
+#: finance/api/auth.py
+msgid "The link is invalid or has expired."
+msgstr "Link jest nieprawidłowy lub wygasł."
+
+#: finance/registration.py
+msgid "Confirm your email"
+msgstr "Potwierdź adres e-mail"
+
+#: finance/registration.py
+#, python-format
+msgid "Hello!\n\nTo finish signing up, open this link and confirm your email:\n%(link)s\n\nThe link works for %(days)s days. If you did not sign up, ignore this email."
+msgstr "Dzień dobry!\n\nAby dokończyć rejestrację, otwórz link i potwierdź adres e-mail:\n%(link)s\n\nLink działa przez %(days)s dni. Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość."
