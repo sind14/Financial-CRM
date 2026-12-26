@@ -20,7 +20,7 @@ PASSWORD = "Krasa-2026-salon"
 
 
 @override_settings(
-    REGISTRATION_ENABLED=True,
+    EMAIL_ENABLED=True,
     FRONTEND_URL="https://crm.example.com",
     DEFAULT_FROM_EMAIL="CRM <noreply@example.com>",
 )
@@ -34,8 +34,8 @@ class RegistrationTests(APITestCase):
     def register(self, email=EMAIL, password=PASSWORD, **extra):
         return self.post("register/", {"email": email, "password": password}, **extra)
 
-    def login(self, username=EMAIL, password=PASSWORD, path="login/"):
-        return self.post(path, {"username": username, "password": password})
+    def login(self, email=EMAIL, password=PASSWORD, path="login/"):
+        return self.post(path, {"email": email, "password": password})
 
     def link(self, index=-1):
         url = urlparse(re.search(r"https://\S+", mail.outbox[index].body).group())
@@ -137,14 +137,14 @@ class RegistrationTests(APITestCase):
 
     def test_failed_email_leaves_no_account(self):
         with (
-            patch("finance.registration.send_mail", side_effect=EmailSendError),
-            self.assertLogs("finance.registration", "ERROR"),
+            patch("finance.mail.send_mail", side_effect=EmailSendError),
+            self.assertLogs("finance.mail", "ERROR"),
         ):
             response = self.register()
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
         self.assertFalse(User.objects.exists())
 
-    @override_settings(REGISTRATION_ENABLED=False)
+    @override_settings(EMAIL_ENABLED=False)
     def test_closed_registration(self):
         self.assertEqual(self.register().status_code, 503)
         self.assertFalse(User.objects.exists())

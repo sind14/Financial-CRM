@@ -47,6 +47,14 @@ auth_urlpatterns = [
         auth.ConfirmEmailView.as_view(),
         name="register-confirm",
     ),
+    path("password/link/", auth.PasswordLinkView.as_view(), name="password-link"),
+    path("password/reset/", auth.ResetPasswordView.as_view(), name="password-reset"),
+    path("email/change/", auth.EmailChangeView.as_view(), name="email-change"),
+    path(
+        "email/confirm/",
+        auth.ConfirmEmailChangeView.as_view(),
+        name="email-confirm",
+    ),
     path("me/", auth.MeView.as_view(), name="me"),
 ]
 

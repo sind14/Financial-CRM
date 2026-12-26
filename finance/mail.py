@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.core.mail import send_mail
 from django.core.mail.backends.base import BaseEmailBackend
 
 logger = logging.getLogger(__name__)
@@ -21,6 +22,15 @@ TIMEOUT_SECONDS = 10
 
 class EmailSendError(Exception):
     pass
+
+
+def send_email(to, subject, body):
+    """Send one message; any failure is logged and raised as EmailSendError."""
+    try:
+        send_mail(subject, body, None, [to])
+    except Exception as error:  # SMTP and HTTP backends raise different types.
+        logger.exception("An email was not sent")
+        raise EmailSendError from error
 
 
 class BrevoEmailBackend(BaseEmailBackend):

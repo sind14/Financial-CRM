@@ -5,24 +5,22 @@ is confirmed. The row is what separates "never confirmed" from "deactivated by
 an admin": without it an account can be neither confirmed nor re-registered.
 """
 
-import logging
 from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext as _
 
+from finance.mail import send_email
 from finance.models import EmailConfirmation
+from finance.users import random_username
 
-logger = logging.getLogger(__name__)
 User = get_user_model()
 
 RESEND_INTERVAL = timedelta(minutes=1)
@@ -33,10 +31,6 @@ class EmailTaken(Exception):
 
 
 class SentRecently(Exception):
-    pass
-
-
-class ConfirmationEmailFailed(Exception):
     pass
 
 
@@ -65,16 +59,15 @@ def register(email, password):
     """
     email = email.lower()
     with transaction.atomic():
-        user = (
-            User.objects.select_for_update()
-            .filter(Q(username__iexact=email) | Q(email__iexact=email))
-            .first()
-        )
+        user = User.objects.select_for_update().filter(email__iexact=email).first()
         if user is None:
             try:
                 with transaction.atomic():
                     user = User.objects.create_user(
-                        username=email, email=email, password=password, is_active=False
+                        username=random_username(),
+                        email=email,
+                        password=password,
+                        is_active=False,
                     )
             except IntegrityError as error:  # Registered in parallel.
                 raise EmailTaken from error
@@ -92,7 +85,7 @@ def register(email, password):
 def resend(email):
     """Email a fresh link. Does nothing for addresses that are not waiting."""
     with transaction.atomic():
-        user = User.objects.select_for_update().filter(username__iexact=email).first()
+        user = User.objects.select_for_update().filter(email__iexact=email).first()
         if user is None or not is_pending(user):
             return
         try:
@@ -137,21 +130,16 @@ def _send_link(user):
         }
     )
     link = f"{settings.FRONTEND_URL}/confirm-email?{query}"
-    try:
-        send_mail(
-            _("Confirm your email"),
-            _(
-                "Hello!\n\n"
-                "To finish signing up, open this link and confirm your email:\n"
-                "%(link)s\n\n"
-                "The link works for %(days)s days. If you did not sign up, "
-                "ignore this email."
-            )
-            % {"link": link, "days": settings.PASSWORD_RESET_TIMEOUT // 86400},
-            None,
-            [user.email],
+    send_email(
+        user.email,
+        _("Confirm your email"),
+        _(
+            "Hello!\n\n"
+            "To finish signing up, open this link and confirm your email:\n"
+            "%(link)s\n\n"
+            "The link works for %(days)s days. If you did not sign up, "
+            "ignore this email."
         )
-    except Exception as error:  # SMTP and HTTP backends raise different types.
-        logger.exception("Confirmation email was not sent")
-        raise ConfirmationEmailFailed from error
+        % {"link": link, "days": settings.PASSWORD_RESET_TIMEOUT // 86400},
+    )
     EmailConfirmation.objects.filter(user=user).update(sent_at=timezone.now())

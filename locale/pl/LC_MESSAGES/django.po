@@ -57,3 +57,38 @@ msgstr "Potwierdź adres e-mail"
 #, python-format
 msgid "Hello!\n\nTo finish signing up, open this link and confirm your email:\n%(link)s\n\nThe link works for %(days)s days. If you did not sign up, ignore this email."
 msgstr "Dzień dobry!\n\nAby dokończyć rejestrację, otwórz link i potwierdź adres e-mail:\n%(link)s\n\nLink działa przez %(days)s dni. Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość."
+
+#: finance/accounts.py
+msgid "Change your password"
+msgstr "Zmień hasło"
+
+#: finance/accounts.py
+#, python-format
+msgid "Hello!\n\nTo set a new password, open this link:\n%(link)s\n\nThe link works for %(days)s days. If you did not ask for this, ignore this email: your password stays the same."
+msgstr "Dzień dobry!\n\nAby ustawić nowe hasło, otwórz ten link:\n%(link)s\n\nLink działa przez %(days)s dni. Jeśli to nie Twoja prośba, zignoruj tę wiadomość: hasło się nie zmieni."
+
+#: finance/accounts.py
+msgid "Confirm the change of email"
+msgstr "Potwierdź zmianę adresu e-mail"
+
+#: finance/accounts.py
+#, python-format
+msgid "Hello!\n\nSomeone asked to change the email of your account to %(email)s.\nIf it was you, open this link:\n%(link)s\n\nThen we will send one more link to the new address. The link works for %(days)s days. If it was not you, ignore this email and change your password."
+msgstr "Dzień dobry!\n\nOtrzymaliśmy prośbę o zmianę adresu e-mail Twojego konta na %(email)s.\nJeśli to Ty, otwórz ten link:\n%(link)s\n\nPotem wyślemy jeszcze jeden link na nowy adres. Link działa przez %(days)s dni. Jeśli to nie Ty, zignoruj tę wiadomość i zmień hasło."
+
+#: finance/accounts.py
+msgid "Confirm your new email"
+msgstr "Potwierdź nowy adres e-mail"
+
+#: finance/accounts.py
+#, python-format
+msgid "Hello!\n\nTo use this address for signing in, open this link:\n%(link)s\n\nThe link works for %(days)s days. If you did not ask for this, ignore this email."
+msgstr "Dzień dobry!\n\nAby logować się tym adresem, otwórz ten link:\n%(link)s\n\nLink działa przez %(days)s dni. Jeśli to nie Twoja prośba, zignoruj tę wiadomość."
+
+#: finance/admin.py
+msgid "Email"
+msgstr "E-mail"
+
+#: finance/admin.py
+msgid "Wrong email or password, or no access to this page."
+msgstr "Nieprawidłowy e-mail lub hasło albo brak dostępu do tej strony."
