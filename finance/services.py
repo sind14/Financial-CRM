@@ -1,7 +1,7 @@
-"""Business logic shared by the HTML views and the REST API.
+"""Business logic of the REST API.
 
-Every function that reads data takes the user explicitly and only returns
-records owned by that user.
+Every function that reads data takes the salon explicitly and only returns
+records of that salon.
 """
 
 from datetime import date
@@ -19,41 +19,41 @@ CLIENT_SEARCH_LIMIT = 10
 MONTHLY_EXPENSE_DESCRIPTION = "Автоматично створена щомісячна витрата"
 
 
-# --- Owner-scoped querysets -------------------------------------------------
+# --- Salon-scoped querysets -------------------------------------------------
 
 
-def get_user_payments(user):
+def get_payments(salon):
     return (
-        Payment.objects.filter(owner=user)
+        Payment.objects.filter(salon=salon)
         .select_related("client", "service_option", "master")
         .order_by("-date", "-created_at")
     )
 
 
-def get_user_payment_services(user):
-    return PaymentService.objects.filter(owner=user).order_by("name")
+def get_payment_services(salon):
+    return PaymentService.objects.filter(salon=salon).order_by("name")
 
 
-def get_user_monthly_expenses(user):
-    return MonthlyExpense.objects.filter(owner=user).order_by("-amount")
+def get_monthly_expenses(salon):
+    return MonthlyExpense.objects.filter(salon=salon).order_by("-amount")
 
 
-def get_user_masters(user):
+def get_masters(salon):
     """Active masters first, then archived ones."""
-    return Master.objects.filter(owner=user).order_by("-is_active", "name", "pk")
+    return Master.objects.filter(salon=salon).order_by("-is_active", "name", "pk")
 
 
-def get_user_clients(user):
-    return Client.objects.filter(owner=user).order_by("surname", "name")
+def get_clients(salon):
+    return Client.objects.filter(salon=salon).order_by("surname", "name")
 
 
-def get_user_clients_with_stats(user):
+def get_clients_with_stats(salon):
     income_filter = Q(
-        payments__owner=user,
+        payments__salon=salon,
         payments__payment_type=Payment.PaymentType.INCOME,
     )
 
-    return get_user_clients(user).annotate(
+    return get_clients(salon).annotate(
         visits_count=Count("payments", filter=income_filter),
         last_visit=Max("payments__date", filter=income_filter),
         total_spent=Coalesce(
@@ -63,21 +63,21 @@ def get_user_clients_with_stats(user):
     )
 
 
-def get_client_income_payments(user, client):
+def get_client_income_payments(salon, client):
     return Payment.objects.filter(
-        owner=user,
+        salon=salon,
         client=client,
         payment_type=Payment.PaymentType.INCOME,
     ).order_by("-date", "-created_at")
 
 
-def search_clients(user, query, limit=CLIENT_SEARCH_LIMIT):
+def search_clients(salon, query, limit=CLIENT_SEARCH_LIMIT):
     words = query.split()
 
     if not words:
         return Client.objects.none()
 
-    clients = Client.objects.filter(owner=user)
+    clients = Client.objects.filter(salon=salon)
 
     for word in words:
         clients = clients.filter(
@@ -177,17 +177,17 @@ def get_payment_summary(payments):
     }
 
 
-def get_monthly_summary(user, year, month):
+def get_monthly_summary(salon, year, month):
     return get_payment_summary(
         Payment.objects.filter(
-            owner=user,
+            salon=salon,
             date__year=year,
             date__month=month,
         )
     )
 
 
-def get_monthly_client_statistics(user, year, month):
+def get_monthly_client_statistics(salon, year, month):
     first_day_of_month = date(year, month, 1)
 
     if month == 12:
@@ -197,7 +197,7 @@ def get_monthly_client_statistics(user, year, month):
 
     first_visit_subquery = (
         Payment.objects.filter(
-            owner=user,
+            salon=salon,
             client=OuterRef("pk"),
             payment_type=Payment.PaymentType.INCOME,
         )
@@ -207,8 +207,8 @@ def get_monthly_client_statistics(user, year, month):
 
     clients = (
         Client.objects.filter(
-            owner=user,
-            payments__owner=user,
+            salon=salon,
+            payments__salon=salon,
             payments__payment_type=Payment.PaymentType.INCOME,
             payments__date__gte=first_day_of_month,
             payments__date__lt=first_day_of_next_month,
@@ -224,18 +224,20 @@ def get_monthly_client_statistics(user, year, month):
     )
 
 
-def get_statistics(user):
+def get_statistics(salon):
     """Totals, current month figures and a per-month breakdown (newest first).
 
     Each item of `monthly` carries `month_date` (first day of that month), so
     callers can format the month name themselves.
     """
-    payments = Payment.objects.filter(owner=user)
+    payments = Payment.objects.filter(salon=salon)
     total_summary = get_payment_summary(payments)
 
     today = timezone.localdate()
-    current_month_summary = get_monthly_summary(user, today.year, today.month)
-    current_month_clients = get_monthly_client_statistics(user, today.year, today.month)
+    current_month_summary = get_monthly_summary(salon, today.year, today.month)
+    current_month_clients = get_monthly_client_statistics(
+        salon, today.year, today.month
+    )
 
     monthly = []
 
@@ -244,9 +246,9 @@ def get_statistics(user):
             summary = current_month_summary
             client_statistics = current_month_clients
         else:
-            summary = get_monthly_summary(user, month_date.year, month_date.month)
+            summary = get_monthly_summary(salon, month_date.year, month_date.month)
             client_statistics = get_monthly_client_statistics(
-                user, month_date.year, month_date.month
+                salon, month_date.year, month_date.month
             )
 
         monthly.append(
@@ -267,7 +269,7 @@ def get_statistics(user):
             "income": total_summary["income"],
             "expense": total_summary["expense"],
             "profit": total_summary["profit"],
-            "clients": Client.objects.filter(owner=user).count(),
+            "clients": Client.objects.filter(salon=salon).count(),
             "procedures": total_summary["procedures_count"],
         },
         "current_month": {

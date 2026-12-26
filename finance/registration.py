@@ -18,7 +18,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext as _
 
 from finance.mail import send_email
-from finance.models import EmailConfirmation
+from finance.models import EmailConfirmation, Salon
 from finance.users import random_username
 
 User = get_user_model()
@@ -51,7 +51,7 @@ def is_pending(user):
     )
 
 
-def register(email, password):
+def register(email, password, salon_name=""):
     """Create an unconfirmed user and email the link.
 
     Repeating it for an unconfirmed address replaces the password, so a typo
@@ -78,6 +78,10 @@ def register(email, password):
             user.save(update_fields=["password"])
         else:
             raise EmailTaken
+        if salon_name:
+            salon = Salon.for_user(user)
+            salon.name = salon_name
+            salon.save(update_fields=["name"])
         # Inside the transaction: if the email fails, nothing is saved.
         _send_link(user)
 

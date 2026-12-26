@@ -1,8 +1,74 @@
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, transaction
 
 
-class Payment(models.Model):
+class Salon(models.Model):
+    """Every record belongs to a salon, and users reach it as its members."""
+
+    name = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name or f"#{self.pk}"
+
+    @classmethod
+    def for_user(cls, user):
+        """The user's salon. Users without one (added in the admin) get their own."""
+        try:
+            return user.salon_membership.salon
+        except SalonMember.DoesNotExist:
+            pass
+        try:
+            with transaction.atomic():
+                salon = cls.objects.create()
+                SalonMember.objects.create(
+                    salon=salon, user=user, role=SalonMember.Role.OWNER
+                )
+        except IntegrityError:  # Created by a parallel request.
+            return SalonMember.objects.get(user=user).salon
+        return salon
+
+
+class SalonMember(models.Model):
+    class Role(models.TextChoices):
+        OWNER = "owner"
+        MASTER = "master"
+
+    salon = models.ForeignKey(Salon, on_delete=models.CASCADE, related_name="members")
+    # One salon per person for now.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="salon_membership",
+    )
+    role = models.CharField(max_length=10, choices=Role.choices)
+
+    def __str__(self):
+        return f"{self.user} — {self.salon}"
+
+
+class SalonRecord(models.Model):
+    """A record of a salon.
+
+    `owner` is what the previous release reads. It is still written so that the
+    release can be rolled back, and `salon` always follows it. The next step is
+    to make `salon` required and drop `owner`.
+    """
+
+    salon = models.ForeignKey(
+        Salon, on_delete=models.PROTECT, related_name="+", null=True, editable=False
+    )
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if self.owner_id is not None:
+            self.salon = Salon.for_user(self.owner)
+        super().save(*args, **kwargs)
+
+
+class Payment(SalonRecord):
     class PaymentType(models.TextChoices):
         INCOME = "income"
         EXPENSE = "expense"
@@ -54,7 +120,7 @@ class Payment(models.Model):
         return f"{self.get_payment_type_display()}: {self.amount} — {self.service}"
 
 
-class PaymentService(models.Model):
+class PaymentService(SalonRecord):
     name = models.CharField(max_length=100)
     default_amount = models.DecimalField(
         max_digits=10,
@@ -72,7 +138,7 @@ class PaymentService(models.Model):
         return f"{self.name} - {self.default_amount}"
 
 
-class MonthlyExpense(models.Model):
+class MonthlyExpense(SalonRecord):
     name = models.CharField(max_length=100)
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -88,7 +154,7 @@ class MonthlyExpense(models.Model):
         return f"{self.name} — {self.amount}"
 
 
-class Master(models.Model):
+class Master(SalonRecord):
     """A salon employee who performs visits."""
 
     name = models.CharField(max_length=100)
@@ -105,7 +171,7 @@ class Master(models.Model):
         return self.name
 
 
-class Client(models.Model):
+class Client(SalonRecord):
     name = models.CharField(max_length=100)
     surname = models.CharField(max_length=100)
     phone = models.CharField(max_length=20, blank=True)

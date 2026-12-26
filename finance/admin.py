@@ -15,6 +15,8 @@ from finance.models import (
     MonthlyExpense,
     Payment,
     PaymentService,
+    Salon,
+    SalonMember,
 )
 from finance.users import random_username
 
@@ -94,7 +96,15 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Payment)
 class PaymentAdmin(admin.ModelAdmin):
-    list_display = ("amount", "payment_type", "date", "service", "master", "owner")
+    list_display = (
+        "amount",
+        "payment_type",
+        "date",
+        "service",
+        "master",
+        "owner",
+        "salon",
+    )
     list_filter = ("payment_type", "date", "master", "owner")
     search_fields = ("service", "description")
 
@@ -119,14 +129,14 @@ class ClientAdmin(admin.ModelAdmin):
 
 @admin.register(Master)
 class MasterAdmin(admin.ModelAdmin):
-    list_display = ("name", "phone", "is_active", "owner")
+    list_display = ("name", "phone", "is_active", "owner", "salon")
     list_filter = ("is_active", "owner")
     search_fields = ("name", "phone", "owner__email")
 
 
 @admin.register(PaymentService)
 class PaymentServiceAdmin(admin.ModelAdmin):
-    list_display = ("name", "default_amount", "owner")
+    list_display = ("name", "default_amount", "owner", "salon")
     list_filter = ("owner",)
     search_fields = ("name", "owner__email")
 
@@ -137,3 +147,15 @@ class EmailConfirmationAdmin(admin.ModelAdmin):
 
     list_display = ("user", "sent_at")
     search_fields = ("user__email",)
+
+
+class SalonMemberInline(admin.TabularInline):
+    model = SalonMember
+    extra = 0
+
+
+@admin.register(Salon)
+class SalonAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "created_at")
+    search_fields = ("name", "members__user__email")
+    inlines = (SalonMemberInline,)

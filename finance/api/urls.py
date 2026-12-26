@@ -9,6 +9,7 @@ from finance.api.views import (
     MonthlyExpenseViewSet,
     PaymentServiceViewSet,
     PaymentViewSet,
+    SalonView,
     StatisticsView,
 )
 
@@ -60,6 +61,7 @@ auth_urlpatterns = [
 
 urlpatterns = [
     path("auth/", include((auth_urlpatterns, "auth"))),
+    path("salon/", SalonView.as_view(), name="salon"),
     path("statistics/", StatisticsView.as_view(), name="statistics"),
     path("schema/", SpectacularAPIView.as_view(), name="schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="api:schema"), name="docs"),
