@@ -126,6 +126,10 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+AUTHENTICATION_BACKENDS = [
+    "finance.accounts.EmailBackend",
+]
+
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
@@ -224,8 +228,9 @@ elif EMAIL_HOST:
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-# Closed until the server can really deliver a confirmation email.
-REGISTRATION_ENABLED = bool(
+# Whether the server can really deliver a link: registration, password reset and
+# email change are closed without it.
+EMAIL_ENABLED = bool(
     FRONTEND_URL and DEFAULT_FROM_EMAIL and (BREVO_API_KEY or EMAIL_HOST or DEBUG)
 )
 

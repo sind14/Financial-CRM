@@ -17,6 +17,10 @@ Interactive docs (log in to `/admin/` first): `/api/v1/docs/`, schema: `/api/v1/
 | Web | `POST auth/login/`, `POST auth/refresh/`, `POST auth/logout/` | `access` in the body (keep it in memory); `refresh` only in an HttpOnly cookie scoped to `/api/v1/auth/` |
 | Mobile | `POST auth/token/`, `POST auth/token/refresh/`, `POST auth/token/blacklist/` | both tokens in the body |
 
+Both take `email` and `password`, and so does `/admin/`. (Older clients may still send the email
+in a `username` field.) Django's `username` column holds a random code that nobody uses;
+give every user an email, also with `createsuperuser`.
+
 Send the access token as `Authorization: Bearer <access>`. `GET auth/me/` returns the current user.
 Refresh tokens rotate on every refresh and the old one is blacklisted. Auth endpoints are
 throttled (`API_AUTH_THROTTLE_RATE`, default `10/minute`).
@@ -25,11 +29,25 @@ throttled (`API_AUTH_THROTTLE_RATE`, default `10/minute`).
 
 `POST auth/register/` (`email`, `password`) creates an inactive user and emails a link to
 `<FRONTEND_URL>/confirm-email?uid=…&token=…`. The web client sends both values to
-`POST auth/register/confirm/`; after that the user signs in with the email as `username`.
+`POST auth/register/confirm/`; after that the user can sign in.
 `POST auth/register/resend/` (`email`) sends a new link, at most once a minute. Links work for
 3 days. Signing in before that returns 403 with `code: email_not_confirmed`.
 
-Registration answers 503 until email is configured (with `DJANGO_DEBUG=True` it is open and
+### Password and email change
+
+| Endpoint | Notes |
+|---|---|
+| `POST auth/password/link/` (`email`) | emails a link to `<FRONTEND_URL>/reset-password?uid=…&token=…`; always 204 |
+| `POST auth/password/reset/` (`uid`, `token`, `password`) | sets the password and signs the user out everywhere |
+| `POST auth/email/change/` (`email`, signed in) | emails a link to the *current* address: `<FRONTEND_URL>/change-email?token=…` |
+| `POST auth/email/confirm/` (`token`) | first link: emails one more to the new address (`changed: false`); second link: the email is changed (`changed: true`) |
+
+Links work for 3 days and once; changing the password or email cancels the others.
+An email of each kind is sent at most once a minute per user.
+
+### Email settings
+
+Registration and the links above answer 503 until email is configured (with `DJANGO_DEBUG=True` it is open and
 emails are printed to the console):
 
 | Variable | Value |
@@ -39,7 +57,7 @@ emails are printed to the console):
 | `BREVO_API_KEY` | Brevo API key (HTTPS; Railway blocks SMTP below the Pro plan) |
 | `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP with STARTTLS, used when there is no `BREVO_API_KEY` |
 
-`API_REGISTER_THROTTLE_RATE` (default `10/hour`) limits sign-ups and resends per client IP.
+`API_REGISTER_THROTTLE_RATE` (default `10/hour`) limits requests that send emails per client IP.
 
 Optional env vars: `JWT_ACCESS_TOKEN_MINUTES` (15), `JWT_REFRESH_TOKEN_DAYS` (7),
 `JWT_REFRESH_COOKIE_SAMESITE` (`Lax`), `API_NUM_PROXIES` (unset: number of proxies in

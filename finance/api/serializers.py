@@ -32,12 +32,18 @@ class OwnedPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = get_user_model()
-        fields = ("id", "username", "first_name", "last_name", "email")
+        fields = ("id", "first_name", "last_name", "email")
         read_only_fields = fields
 
 
+def check_password_strength(password, user):
+    try:
+        validate_password(password, user)
+    except DjangoValidationError as error:
+        raise serializers.ValidationError({"password": error.messages}) from error
+
+
 class RegisterSerializer(serializers.Serializer):
-    # The email doubles as the username, which is limited to 150 characters.
     email = serializers.EmailField(max_length=150)
     password = serializers.CharField(
         max_length=128, write_only=True, trim_whitespace=False
@@ -45,17 +51,24 @@ class RegisterSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         email = attrs["email"]
-        try:
-            validate_password(
-                attrs["password"], get_user_model()(username=email, email=email)
-            )
-        except DjangoValidationError as error:
-            raise serializers.ValidationError({"password": error.messages}) from error
+        check_password_strength(attrs["password"], get_user_model()(email=email))
         return attrs
 
 
-class ResendConfirmationSerializer(serializers.Serializer):
+class EmailSerializer(serializers.Serializer):
     email = serializers.EmailField(max_length=150)
+
+
+class ResetPasswordSerializer(serializers.Serializer):
+    uid = serializers.CharField(max_length=64)
+    token = serializers.CharField(max_length=128)
+    password = serializers.CharField(
+        max_length=128, write_only=True, trim_whitespace=False
+    )
+
+
+class ConfirmEmailChangeSerializer(serializers.Serializer):
+    token = serializers.CharField(max_length=1024)
 
 
 class ConfirmEmailSerializer(serializers.Serializer):

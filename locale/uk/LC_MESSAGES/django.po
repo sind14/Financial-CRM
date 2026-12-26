@@ -67,3 +67,38 @@ msgstr "Підтвердіть пошту"
 #, python-format
 msgid "Hello!\n\nTo finish signing up, open this link and confirm your email:\n%(link)s\n\nThe link works for %(days)s days. If you did not sign up, ignore this email."
 msgstr "Вітаємо!\n\nЩоб завершити реєстрацію, відкрийте посилання і підтвердіть пошту:\n%(link)s\n\nПосилання діє %(days)s дні. Якщо ви не реєструвалися, не звертайте уваги на цей лист."
+
+#: finance/accounts.py
+msgid "Change your password"
+msgstr "Змініть пароль"
+
+#: finance/accounts.py
+#, python-format
+msgid "Hello!\n\nTo set a new password, open this link:\n%(link)s\n\nThe link works for %(days)s days. If you did not ask for this, ignore this email: your password stays the same."
+msgstr "Вітаємо!\n\nЩоб задати новий пароль, відкрийте посилання:\n%(link)s\n\nПосилання діє %(days)s дні. Якщо ви цього не просили, не звертайте уваги на цей лист: пароль залишиться тим самим."
+
+#: finance/accounts.py
+msgid "Confirm the change of email"
+msgstr "Підтвердіть зміну пошти"
+
+#: finance/accounts.py
+#, python-format
+msgid "Hello!\n\nSomeone asked to change the email of your account to %(email)s.\nIf it was you, open this link:\n%(link)s\n\nThen we will send one more link to the new address. The link works for %(days)s days. If it was not you, ignore this email and change your password."
+msgstr "Вітаємо!\n\nХтось попросив змінити пошту вашого акаунта на %(email)s.\nЯкщо це ви, відкрийте посилання:\n%(link)s\n\nПотім ми надішлемо ще одне посилання на нову адресу. Посилання діє %(days)s дні. Якщо це не ви, не звертайте уваги на цей лист і змініть пароль."
+
+#: finance/accounts.py
+msgid "Confirm your new email"
+msgstr "Підтвердіть нову пошту"
+
+#: finance/accounts.py
+#, python-format
+msgid "Hello!\n\nTo use this address for signing in, open this link:\n%(link)s\n\nThe link works for %(days)s days. If you did not ask for this, ignore this email."
+msgstr "Вітаємо!\n\nЩоб входити з цією адресою, відкрийте посилання:\n%(link)s\n\nПосилання діє %(days)s дні. Якщо ви цього не просили, не звертайте уваги на цей лист."
+
+#: finance/admin.py
+msgid "Email"
+msgstr "Пошта"
+
+#: finance/admin.py
+msgid "Wrong email or password, or no access to this page."
+msgstr "Неправильна пошта або пароль, або немає доступу до цієї сторінки."

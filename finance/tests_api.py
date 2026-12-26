@@ -47,12 +47,14 @@ class AuthenticatedAPITestCase(APITestCase):
 class WebAuthTests(APITestCase):
     def setUp(self):
         cache.clear()
-        self.user = User.objects.create_user(username="owner", password=PASSWORD)
+        self.user = User.objects.create_user(
+            username="owner", email="owner@example.com", password=PASSWORD
+        )
 
     def login(self):
         return self.client.post(
             api_url("auth/login/"),
-            {"username": "owner", "password": PASSWORD},
+            {"email": "Owner@example.com", "password": PASSWORD},
             format="json",
         )
 
@@ -62,7 +64,7 @@ class WebAuthTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("access", response.data)
         self.assertNotIn("refresh", response.data)
-        self.assertEqual(response.data["user"]["username"], "owner")
+        self.assertEqual(response.data["user"]["email"], "owner@example.com")
 
         cookie = response.cookies[COOKIE]
         self.assertTrue(cookie["httponly"])
@@ -72,7 +74,7 @@ class WebAuthTests(APITestCase):
     def test_login_with_wrong_password_is_rejected(self):
         response = self.client.post(
             api_url("auth/login/"),
-            {"username": "owner", "password": "wrong"},
+            {"email": "Owner@example.com", "password": "wrong"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
@@ -86,7 +88,7 @@ class WebAuthTests(APITestCase):
         response = client.get(api_url("auth/me/"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["username"], "owner")
+        self.assertEqual(response.data["email"], "owner@example.com")
 
     def test_refresh_rotates_cookie_and_blacklists_old_token(self):
         old_refresh = self.login().cookies[COOKIE].value
@@ -122,7 +124,7 @@ class WebAuthTests(APITestCase):
         for _ in range(10):
             self.client.post(
                 api_url("auth/login/"),
-                {"username": "owner", "password": "wrong"},
+                {"email": "Owner@example.com", "password": "wrong"},
                 format="json",
             )
 
@@ -134,12 +136,14 @@ class WebAuthTests(APITestCase):
 class MobileAuthTests(APITestCase):
     def setUp(self):
         cache.clear()
-        User.objects.create_user(username="owner", password=PASSWORD)
+        User.objects.create_user(
+            username="owner", email="owner@example.com", password=PASSWORD
+        )
 
     def test_token_pair_refresh_and_blacklist(self):
         tokens = self.client.post(
             api_url("auth/token/"),
-            {"username": "owner", "password": PASSWORD},
+            {"email": "Owner@example.com", "password": PASSWORD},
             format="json",
         ).data
         self.assertIn("access", tokens)
@@ -191,9 +195,9 @@ class AnonymousAccessTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_session_auth_requires_csrf_for_writes(self):
-        User.objects.create_user(username="owner", password=PASSWORD)
+        User.objects.create_user("owner", email="owner@example.com", password=PASSWORD)
         client = APIClient(enforce_csrf_checks=True)
-        client.login(username="owner", password=PASSWORD)
+        client.login(email="owner@example.com", password=PASSWORD)
 
         self.assertEqual(
             client.get(api_url("payments/")).status_code, status.HTTP_200_OK
