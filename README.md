@@ -5,8 +5,9 @@ Finance Management System for Small Businesses
 ## REST API (v1)
 
 The backend is API-only: the REST API lives under `/api/v1/`, the Django admin under `/admin/`.
-Every endpoint requires authentication and only returns the current user's records
-(other users' records respond with 404).
+Every endpoint requires authentication and only returns the records of the current user's salon
+(records of other salons respond with 404). A user belongs to one salon, as `owner` or `master`;
+a user without a salon gets a new one.
 
 Interactive docs (log in to `/admin/` first): `/api/v1/docs/`, schema: `/api/v1/schema/`.
 
@@ -27,7 +28,7 @@ throttled (`API_AUTH_THROTTLE_RATE`, default `10/minute`).
 
 ### Registration
 
-`POST auth/register/` (`email`, `password`) creates an inactive user and emails a link to
+`POST auth/register/` (`email`, `password`, optional `salon_name`) creates an inactive user and emails a link to
 `<FRONTEND_URL>/confirm-email?uid=…&token=…`. The web client sends both values to
 `POST auth/register/confirm/`; after that the user can sign in.
 `POST auth/register/resend/` (`email`) sends a new link, at most once a minute. Links work for
@@ -79,6 +80,13 @@ Add the host the proxy uses (e.g. `financial-crm.railway.internal`) to `DJANGO_A
 | `clients/` | CRUD with `visits_count`, `last_visit`, `total_spent` |
 | `clients/search/?q=` | up to 10 matches by name, surname or phone |
 | `clients/{id}/payments/` | the client's income payments |
+| `salon/` | `GET`, `PATCH` (`name`, owner only); `auth/me/` includes it too |
 | `statistics/` | totals, current month and per-month breakdown |
 
 Lists are paginated (`?page=`, 50 per page).
+
+### Moving records from users to salons
+
+Records still have `owner` (the user) next to `salon`, so the previous release keeps working if this
+one is rolled back. After a deploy or a rollback run `python manage.py check_salons`: it attaches
+records saved without a salon and compares the totals. The next release drops `owner`.

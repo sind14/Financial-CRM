@@ -7,7 +7,14 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from finance import services
-from finance.models import Client, Master, MonthlyExpense, Payment, PaymentService
+from finance.models import (
+    Client,
+    Master,
+    MonthlyExpense,
+    Payment,
+    PaymentService,
+    Salon,
+)
 
 POSITIVE_AMOUNT = {
     "min_value": Decimal("0.01"),
@@ -15,25 +22,36 @@ POSITIVE_AMOUNT = {
 }
 
 
-class OwnedPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
-    """A FK field that only accepts objects owned by the requesting user."""
+class SalonPrimaryKeyRelatedField(serializers.PrimaryKeyRelatedField):
+    """A FK field that only accepts objects of the requesting user's salon."""
 
     def __init__(self, get_queryset, **kwargs):
-        self._get_owned_queryset = get_queryset
+        self._get_salon_queryset = get_queryset
         super().__init__(**kwargs)
 
     def get_queryset(self):
         request = self.context.get("request")
         if request is None or not request.user.is_authenticated:
-            return self._get_owned_queryset(None).none()
-        return self._get_owned_queryset(request.user)
+            return self._get_salon_queryset(None).none()
+        return self._get_salon_queryset(Salon.for_user(request.user))
+
+
+class SalonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Salon
+        fields = ("id", "name")
 
 
 class UserSerializer(serializers.ModelSerializer):
+    salon = serializers.SerializerMethodField()
+
     class Meta:
         model = get_user_model()
-        fields = ("id", "first_name", "last_name", "email")
+        fields = ("id", "first_name", "last_name", "email", "salon")
         read_only_fields = fields
+
+    def get_salon(self, user) -> SalonSerializer:
+        return SalonSerializer(Salon.for_user(user)).data
 
 
 def check_password_strength(password, user):
@@ -44,6 +62,7 @@ def check_password_strength(password, user):
 
 
 class RegisterSerializer(serializers.Serializer):
+    salon_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
     email = serializers.EmailField(max_length=150)
     password = serializers.CharField(
         max_length=128, write_only=True, trim_whitespace=False
@@ -148,18 +167,18 @@ class PaymentSerializer(serializers.ModelSerializer):
     amount = serializers.DecimalField(
         max_digits=10, decimal_places=2, **POSITIVE_AMOUNT
     )
-    client = OwnedPrimaryKeyRelatedField(
-        services.get_user_clients,
+    client = SalonPrimaryKeyRelatedField(
+        services.get_clients,
         allow_null=True,
         required=False,
     )
-    service_option = OwnedPrimaryKeyRelatedField(
-        services.get_user_payment_services,
+    service_option = SalonPrimaryKeyRelatedField(
+        services.get_payment_services,
         allow_null=True,
         required=False,
     )
-    master = OwnedPrimaryKeyRelatedField(
-        services.get_user_masters,
+    master = SalonPrimaryKeyRelatedField(
+        services.get_masters,
         allow_null=True,
         required=False,
     )
